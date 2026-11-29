@@ -31,8 +31,22 @@ def report (path : String) : IO Bool := do
 
 def jsonStr (s : String) : String := (Lean.Json.str s).compress
 
+/-- Advisory, for agents (not part of the verdict): the certificates are well-formed. Every
+proof elaborates in its context, every model has a nonempty carrier, and an analogy lists
+one obligation per axiom in order. A claim that is not well-formed was rejected for its form,
+not its content. -/
+def proofOk (t : Thy) (p : RProof) : Bool :=
+  (elabProof t.decls (t.axNames ++ t.lemNames) 0 0 p).isSome
+
+def wellFormed : Claim → Bool
+  | .lemma _ t _ p => proofOk t p
+  | .analogy _ ta tb _ md obs =>
+    obs.map (·.1) == ta.axNames && obs.all (fun o => proofOk tb o.2) && md.size != 0
+  | .refute _ ta _ _ _ p md => proofOk ta p && md.size != 0
+  | .verdict _ t _ p w _ => proofOk t p && w.size != 0
+
 /-- Machine-readable verdict: `{"file":…, "status":"accepted"|"rejected"|"unreadable"|"unelaborated",
-"claims":[{"name":…, "kind":…, "accepted":…}]}`. -/
+"claims":[{"name":…, "kind":…, "accepted":…, "wellformed":…}]}`. -/
 def reportJson (path : String) : IO Bool := do
   let s ← IO.FS.readFile path
   let kind : Claim → String
@@ -44,7 +58,7 @@ def reportJson (path : String) : IO Bool := do
     | none => IO.println s!"\{\"file\":{jsonStr path},\"status\":\"unelaborated\",\"claims\":[]}"; return false
     | some cs =>
       let items := cs.map fun c =>
-        s!"\{\"name\":{jsonStr c.name},\"kind\":\"{kind c}\",\"accepted\":{if checkClaim c then "true" else "false"}}"
+        s!"\{\"name\":{jsonStr c.name},\"kind\":\"{kind c}\",\"accepted\":{if checkClaim c then "true" else "false"},\"wellformed\":{if wellFormed c then "true" else "false"}}"
       let ok := cs.all checkClaim
       IO.println s!"\{\"file\":{jsonStr path},\"status\":\"{if ok then "accepted" else "rejected"}\",\"claims\":[{",".intercalate items}]}"
       return ok

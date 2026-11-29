@@ -143,7 +143,8 @@ values are taken modulo `B`.
 
 ```sh
 lake exe hakem check DOC.hkm…      # compiled checker (fast)
-lake exe hakem json DOC.hkm        # one-line JSON verdict for agents
+lake exe hakem json DOC.hkm        # one-line JSON verdict for agents; per claim also
+                                   # "wellformed" (advisory: proofs elaborate, models nonempty)
 lake exe hakem cert DOC.hkm NAME   # print the document tree as a Lean term
 python3 -I tools/corpus.py .       # corpus/*.hkm → CorpusTrees/, claims and kernel proofs
 ./tools/hakem.sh                   # all claims: Lean kernel + nanoda → VERDICT.md
