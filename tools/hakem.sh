@@ -11,9 +11,10 @@ lake build Hakem Challenge Solution
 lake env leanexport Solution > "$OUT/solution.ndjson"
 BIN="$(dirname "$(lake env which lean)")"
 NAMES=$(python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["theorem_names"]))' comparator.json)
+AXIOMS=$(python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["permitted_axioms"]))' comparator.json)
 cat > "$OUT/nanoda.json" <<JSON
 {"export_file_path": "$PWD/$OUT/solution.ndjson", "use_stdin": false,
- "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+ "permitted_axioms": $AXIOMS,
  "unpermitted_axiom_hard_error": false, "nat_extension": true, "string_extension": true,
  "pp_declars": $NAMES, "pp_to_stdout": true,
  "pp_options": {"all": false, "explicit": false, "universes": false, "notation": false,

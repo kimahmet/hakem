@@ -196,3 +196,16 @@ lake comparator --paranoid    # Linux only (bwrap); runs in CI
    recorded.
 6. **Proof search and learning** belong to a separate, untrusted project (the assistant
    referee): it proposes, Hakem decides.
+
+### Agreement with Lake comparator
+
+Lean 4.36 accepts comparator.json directly. The default config supplies the modules,
+claims and permitted axioms to the existing Linux CI job running
+`lake comparator --paranoid`. Keep the local judge for statement diagnostics,
+the independent nanoda verdict and the document report. Lake's sandboxed check
+is a separate CI obligation. The macOS test run does not certify it.
+
+The judge retains its own three-axiom policy and refuses configuration drift
+before importing a solution. The nanoda configuration reads the same JSON as
+Lake. An empty or repeated claim list is an input error. Run tools/selftest.sh
+for the negative controls including an extra axiom and invalid claim lists.

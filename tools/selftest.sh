@@ -11,7 +11,13 @@ lake build SelfTest Challenge Solution hakem >/dev/null 2>&1 || true
 fail=0
 judge() { # module claim
   printf 'theorem %s : X :=\n  _\n' "$2" > "$OUT/nanoda.txt"
-  printf '{"challenge_module":"Challenge","solution_module":"%s","theorem_names":["%s"]}\n' "$1" "$2" > "$OUT/cfg.json"
+  python3 -I - "$1" "$2" > "$OUT/cfg.json" <<'PYCFG'
+import json, sys
+with open("comparator.json") as f:
+    cfg = json.load(f)
+cfg.update(solution_module=sys.argv[1], theorem_names=[sys.argv[2]])
+print(json.dumps(cfg))
+PYCFG
   lake env lean --run tools/Judge.lean "$OUT/cfg.json" "$OUT/nanoda.txt" 0 > "$OUT/$1.$2.md"
 }
 reject() { # module claim expected-reason
@@ -36,6 +42,26 @@ reject SelfTest.Native    conservation_holds "unpermitted axiom"
 accept Solution hume_law
 accept Solution checkTree_sound
 accept Solution conservation_holds
+# Invalid policies must be refused before importing either module.
+for bad in axioms empty duplicate; do
+  python3 -I - "$bad" > "$OUT/bad.json" <<'PYCFG'
+import json, sys
+with open("comparator.json") as f:
+    cfg = json.load(f)
+if sys.argv[1] == "axioms":
+    cfg["permitted_axioms"].append("sorryAx")
+else:
+    cfg["theorem_names"] = [] if sys.argv[1] == "empty" else ["transfer", "transfer"]
+print(json.dumps(cfg))
+PYCFG
+  code=0
+  lake env lean --run tools/Judge.lean "$OUT/bad.json" "$OUT/nanoda.txt" 0 > "$OUT/$bad.log" 2>&1 || code=$?
+  if [ "$code" = 2 ] && grep -Eq 'permitted_axioms differs|theorem_names must' "$OUT/$bad.log"; then
+    echo "ok: invalid configuration rejected ($bad)"
+  else
+    echo "FAIL: invalid configuration ($bad)"; fail=1
+  fi
+done
 # Bad documents: the checker must reject every one.
 for f in corpus-bad/*.hkm; do
   if .lake/build/bin/hakem check "$f" > "$OUT/$(basename "$f").txt" 2>&1; then

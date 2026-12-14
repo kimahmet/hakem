@@ -195,6 +195,14 @@ unsafe def main (args : List String) : IO UInt32 := do
     | IO.eprintln "usage: Judge <comparator.json> <nanoda-output> <nanoda-exit-code>"; return 2
   let cfg ← IO.ofExcept (Json.parse (← IO.FS.readFile cfgPath))
   let names ← IO.ofExcept (cfg.getObjValAs? (Array String) "theorem_names")
+  let configured ← IO.ofExcept (cfg.getObjValAs? (Array String) "permitted_axioms")
+  let expected := permittedAxioms.map toString
+  unless configured.size == expected.length && expected.all (configured.contains ·) do
+    IO.eprintln "permitted_axioms differs from the judge policy"
+    return 2
+  if names.isEmpty || names.toList.eraseDups.length != names.size then
+    IO.eprintln "theorem_names must be nonempty and unique"
+    return 2
   let chalMod := (← IO.ofExcept (cfg.getObjValAs? String "challenge_module")).toName
   let solMod  := (← IO.ofExcept (cfg.getObjValAs? String "solution_module")).toName
   let nanodaOut ← IO.FS.readFile nanodaPath
